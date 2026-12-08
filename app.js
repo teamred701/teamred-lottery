@@ -748,6 +748,7 @@ async function playLotteryAnimation(pool, winners) {
             window.LotteryEffects.unlockAudio(appState.effectSound);
             const played = await window.LotteryEffects.play({
                 id: appState.effectId,
+                container: elements.lotteryAnimation,
                 duration: appState.selectedTime,
                 names: pool.map(p => p.name),
                 winners,

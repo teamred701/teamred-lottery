@@ -1408,20 +1408,20 @@ body::before {
 }
 
 /* 抽選演出 */
-.effect-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 2000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(10, 0, 3, 0.92);
+.lottery-animation.with-effect {
+    padding: 0;
 }
 
-.effect-overlay canvas {
-    width: min(96vw, 170vh);
+.lottery-animation.with-effect .slot-display {
+    display: none;
+}
+
+.effect-canvas {
+    display: block;
+    width: 100%;
     aspect-ratio: 16 / 9;
-    border-radius: 12px;
+    border-radius: 15px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
     cursor: pointer;
 }
 

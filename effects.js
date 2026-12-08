@@ -425,12 +425,13 @@ async function play(options) {
   NAMES = options.names.includes(options.winners[0]) ? options.names : options.names.concat(options.winners[0]);
   current = { name: options.winners[0], winners: options.winners, rare: Math.random() < 0.2 };
 
-  const overlay = document.createElement('div');
-  overlay.className = 'effect-overlay';
+  const container = options.container;
   const canvas = document.createElement('canvas');
+  canvas.className = 'effect-canvas';
   canvas.width = W; canvas.height = H;
-  overlay.appendChild(canvas);
-  document.body.appendChild(overlay);
+  container.appendChild(canvas);
+  container.classList.add('active', 'with-effect');
+  canvas.scrollIntoView({ behavior: 'smooth', block: 'center' });
   ctx = canvas.getContext('2d');
 
   return new Promise(resolve => {
@@ -442,7 +443,8 @@ async function play(options) {
       done = true;
       cancelAnimationFrame(frame);
       clearTimeout(timer);
-      overlay.remove();
+      canvas.remove();
+      container.classList.remove('active', 'with-effect');
       resolve(ok);
     }
     function loop() {
@@ -454,7 +456,7 @@ async function play(options) {
         if (tr >= 0 && scene.id !== 'santa') once(current, 'fin', 1, () => sfx.finale());
         if (current.rare && t < 1.6) text('★ レア演出 ★', W / 2, 515, 34, '#ffe27a', '#6a1b9a');
         if (options.rehearsal) text('【リハーサル】', 130, 28, 28, '#ffb74d', '#000');
-        if (tr >= 1.5) text('クリックで閉じる', 860, 520, 20, '#fff', '#000');
+        if (tr >= 1.5) text('クリックで閉じる', 820, 515, 30, '#fff', '#000');
       } catch (error) {
         console.error('演出の描画エラー:', error);
         finish(false);
@@ -462,7 +464,7 @@ async function play(options) {
       }
       frame = requestAnimationFrame(loop);
     }
-    overlay.addEventListener('click', () => { if (elapsed() >= D + 1.5) finish(true); });
+    canvas.addEventListener('click',() => { if (elapsed() >= D + 1.5) finish(true); });
     // 画面が裏に回って描画が止まっても、時間が来たら必ず終了する
     timer = setTimeout(() => finish(true), (D + REVEAL_SECONDS) * 1000);
     frame = requestAnimationFrame(loop);
