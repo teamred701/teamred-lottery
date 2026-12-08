@@ -1406,3 +1406,28 @@ body::before {
 .results-title.rehearsal {
     color: #ff9800;
 }
+
+/* 抽選演出 */
+.effect-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 0, 3, 0.92);
+}
+
+.effect-overlay canvas {
+    width: min(96vw, 170vh);
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+.effect-sound {
+    display: block;
+    margin-top: 8px;
+    font-size: 0.85rem;
+    color: #6c757d;
+}

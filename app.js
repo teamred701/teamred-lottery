@@ -11,6 +11,8 @@ let appState = {
     excludedParticipants: new Set(), // 手動で除外された参加者名
     currentTab: 'single',
     selectedTime: 5,
+    effectId: 'taiko', // 抽選演出
+    effectSound: true,
     allowDuplicateWinners: false, // 重複当選許可フラグ（false = OFF）
     isLotteryRunning: false,
     lastResults: [],
@@ -429,6 +431,8 @@ function saveToStorage() {
         prizeName: elements.prizeName.value,
         winnerCount: parseInt(elements.winnerCount.value, 10) || 1,
         selectedTime: appState.selectedTime,
+        effectId: appState.effectId,
+        effectSound: appState.effectSound,
         allowDuplicateWinners: appState.allowDuplicateWinners,
         spreadsheetEnabled: appState.spreadsheetEnabled,
         spreadsheetUrl: appState.spreadsheetUrl,
@@ -530,6 +534,8 @@ function loadFromStorage() {
                 elements.lotteryTimeSelect.value = data.selectedTime;
             }
         }
+        if (data.effectId) appState.effectId = data.effectId;
+        if (typeof data.effectSound === 'boolean') appState.effectSound = data.effectSound;
 
         appState.lastEventMonthSelection = elements.eventMonth.value || '';
         updateEventNameControls();
@@ -709,32 +715,17 @@ async function startLottery() {
     // 結果を隠す
     elements.lotteryResults.classList.remove('show');
     
-    // アニメーション開始
-    elements.lotteryAnimation.classList.add('active');
-
     // 参加者プールを準備
     const pool = Array.from(appState.participants.entries()).map(([name, weight]) => ({
         name,
         weight
     }));
 
-    // スロットアニメーション
-    const animationDuration = appState.selectedTime * 1000;
-    const animationInterval = 100;
-    const iterations = Math.floor(animationDuration / animationInterval);
-
-    for (let i = 0; i < iterations; i++) {
-        const randomIndex = Math.floor(Math.random() * pool.length);
-        elements.currentName.textContent = pool[randomIndex].name;
-        await new Promise(resolve => setTimeout(resolve, animationInterval));
-    }
-
-    // 最終抽選実行
+    // 抽選実行（演出は決まった当選者を見せるだけで、結果に影響しない）
     const winners = performLottery(pool, winnerCount);
-    appState.lastResults = winners.map(name => ({ prize: prizeName, name }));
 
-    // アニメーション終了
-    elements.lotteryAnimation.classList.remove('active');
+    await playLotteryAnimation(pool, winners);
+    appState.lastResults = winners.map(name => ({ prize: prizeName, name }));
 
     // 結果表示
     displayResults(eventName, prizeName, winners);
@@ -744,6 +735,42 @@ async function startLottery() {
     updateUILockState();
     
     saveToStorage();
+}
+
+/**
+ * 抽選中の演出を再生（演出が使えない場合は名前が切り替わるだけの表示にする）
+ * @param {Array} pool - 参加者プール
+ * @param {Array} winners - 当選者名の配列
+ */
+async function playLotteryAnimation(pool, winners) {
+    if (appState.effectId !== 'simple' && window.LotteryEffects && winners.length > 0) {
+        try {
+            window.LotteryEffects.unlockAudio(appState.effectSound);
+            const played = await window.LotteryEffects.play({
+                id: appState.effectId,
+                duration: appState.selectedTime,
+                names: pool.map(p => p.name),
+                winners,
+                sound: appState.effectSound,
+                rehearsal: appState.rehearsalMode
+            });
+            if (played) return;
+        } catch (error) {
+            console.error('演出の再生に失敗しました:', error);
+        }
+    }
+
+    elements.lotteryAnimation.classList.add('active');
+    const animationInterval = 100;
+    const iterations = Math.floor(appState.selectedTime * 1000 / animationInterval);
+
+    for (let i = 0; i < iterations; i++) {
+        const randomIndex = Math.floor(Math.random() * pool.length);
+        elements.currentName.textContent = pool[randomIndex].name;
+        await new Promise(resolve => setTimeout(resolve, animationInterval));
+    }
+
+    elements.lotteryAnimation.classList.remove('active');
 }
 
 /**
@@ -1783,7 +1810,13 @@ function updateUILockState() {
     if (elements.lotteryTimeSelect) {
         elements.lotteryTimeSelect.disabled = isLocked;
     }
-    
+
+    // 抽選中に通知やリハーサルの設定が変わらないようにする
+    ['lottery-effect', 'effect-sound', 'discord-enabled', 'rehearsal-enabled'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = isLocked;
+    });
+
     // 削除・編集ボタンもロック
     const actionButtons = document.querySelectorAll('.participant-actions button');
     actionButtons.forEach(btn => {
@@ -1959,6 +1992,24 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
     
+    // 抽選演出の設定
+    const effectSelect = document.getElementById('lottery-effect');
+    const effectSound = document.getElementById('effect-sound');
+    effectSelect.value = appState.effectId;
+    if (!effectSelect.value) {
+        appState.effectId = effectSelect.value = 'taiko';
+    }
+    effectSound.checked = appState.effectSound;
+    effectSelect.addEventListener('change', function() {
+        appState.effectId = this.value;
+        saveToStorage();
+    });
+    effectSound.addEventListener('change', function() {
+        appState.effectSound = this.checked;
+        saveToStorage();
+    });
+    if (window.LotteryEffects) window.LotteryEffects.preload();
+
     // 抽選時間プルダウン
     elements.lotteryTimeSelect = document.getElementById('lottery-time');
     elements.lotteryTimeSelect.addEventListener('change', function() {

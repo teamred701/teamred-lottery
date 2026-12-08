@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261208">
 </head>
 <body>
     <div class="background-overlay"></div>
@@ -258,6 +258,27 @@
                         </select>
                     </div>
 
+                    <div class="input-group">
+                        <label for="lottery-effect" class="input-label">抽選演出</label>
+                        <select id="lottery-effect" class="select-field">
+                            <option value="random">おまかせ（毎回ランダム）</option>
+                            <optgroup label="通常">
+                                <option value="taiko" selected>太鼓ドラムロール</option>
+                                <option value="troop">お祭り太鼓隊</option>
+                                <option value="charge">出陣演出</option>
+                                <option value="screen">大型ビジョン</option>
+                                <option value="garapon">ガラポン福引</option>
+                                <option value="flame">炎のルーレット</option>
+                            </optgroup>
+                            <optgroup label="クリスマス">
+                                <option value="santa">サンタのプレゼント便</option>
+                                <option value="tree">ツリー点灯</option>
+                            </optgroup>
+                            <option value="simple">シンプル（名前が切り替わるだけ）</option>
+                        </select>
+                        <label class="effect-sound"><input type="checkbox" id="effect-sound" checked> 効果音を鳴らす</label>
+                    </div>
+
 
                     <div class="input-group">
                         <label for="duplicate-setting" class="input-label">重複当選設定</label>
@@ -380,6 +401,7 @@
         </div>
     </footer>
 
-    <script src="app.js"></script>
+    <script src="effects.js?v=20261208"></script>
+    <script src="app.js?v=20261208"></script>
 </body>
 </html>
