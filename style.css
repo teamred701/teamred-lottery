@@ -1418,7 +1418,9 @@ body::before {
 
 .effect-canvas {
     display: block;
-    width: 100%;
+    /* カードの内側の余白まで使って大きく表示する */
+    width: calc(100% + 64px);
+    margin-left: -32px;
     aspect-ratio: 16 / 9;
     border-radius: 15px;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
@@ -1431,4 +1433,19 @@ body::before {
     margin-top: 8px;
     font-size: 0.85rem;
     color: #6c757d;
+}
+
+/* 画面に余裕がある場合は、カードより外側まで広げる */
+@media (min-width: 1280px) {
+    .effect-canvas {
+        width: calc(100% + 180px);
+        margin-left: -90px;
+    }
+}
+
+@media (max-width: 768px) {
+    .effect-canvas {
+        width: calc(100% + 40px);
+        margin-left: -20px;
+    }
 }
