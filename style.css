@@ -1422,7 +1422,8 @@ body::before {
     aspect-ratio: 16 / 9;
     border-radius: 15px;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
-    cursor: pointer;
+    /* 画面上部に固定された時計とリハーサル表示に隠れないようにする */
+    scroll-margin-top: 90px;
 }
 
 .effect-sound {

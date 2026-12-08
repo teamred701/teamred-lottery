@@ -4,13 +4,14 @@
 
 const W = 960, H = 540;
 const REVEAL_SECONDS = 4;
+const RESULT_DELAY = 1.5;
 const FONT = '"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif';
 const FILES = ['yama_yoroi.png', 'mitama_yoroi.png', 'leelee_yoroi.png', 'towa_yoroi.png', 'makami_yoroi.png',
   'luna_yoroi.png', 'mitama.png', 'yama.png', 'leelee.png', 'yama_rainbow.png', 'mitama_rainbow.png',
   'bg_entrance.jpg', 'bg_redroyal.jpg', 'bg_bigscreen.jpg', 'logo.png'];
 const IMG = {};
 let ctx = null, scene = null, current = null, NAMES = [], soundEnabled = true;
-let loading = null;
+let loading = null, stop = null;
 
 function preload() {
   if (!loading) {
@@ -419,6 +420,7 @@ async function play(options) {
   const ready = await Promise.race([preload(), new Promise(r => setTimeout(() => r(false), 6000))]);
   if (!ready || typeof CanvasRenderingContext2D.prototype.roundRect !== 'function') return false;
 
+  clear();
   const D = options.duration;
   scene = target;
   soundEnabled = options.sound;
@@ -431,24 +433,24 @@ async function play(options) {
   canvas.width = W; canvas.height = H;
   container.appendChild(canvas);
   container.classList.add('active', 'with-effect');
-  canvas.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  canvas.scrollIntoView({ behavior: 'smooth', block: 'start' });
   ctx = canvas.getContext('2d');
 
   return new Promise(resolve => {
     const startAt = performance.now();
-    let done = false, frame = 0, timer = 0;
-    const elapsed = () => Math.max(0, performance.now() - startAt) / 1000;
-    function finish(ok) {
-      if (done) return;
-      done = true;
+    let frame = 0;
+    // 当選者一覧を下に出すタイミング。画面が裏に回って描画が止まっても必ず進む
+    const timer = setTimeout(() => resolve(true), (D + RESULT_DELAY) * 1000);
+    stop = () => {
       cancelAnimationFrame(frame);
       clearTimeout(timer);
       canvas.remove();
       container.classList.remove('active', 'with-effect');
-      resolve(ok);
-    }
+      resolve(true);
+    };
     function loop() {
-      const t = elapsed();
+      // 発表後は最後の場面で止め、次の抽選まで表示したままにする
+      const t = Math.min(Math.max(0, performance.now() - startAt) / 1000, D + REVEAL_SECONDS);
       const p = clamp(t / D, 0, 1), tr = t >= D ? t - D : -1;
       try {
         ctx.clearRect(0, 0, W, H);
@@ -456,24 +458,28 @@ async function play(options) {
         if (tr >= 0 && scene.id !== 'santa') once(current, 'fin', 1, () => sfx.finale());
         if (current.rare && t < 1.6) text('★ レア演出 ★', W / 2, 515, 34, '#ffe27a', '#6a1b9a');
         if (options.rehearsal) text('【リハーサル】', 130, 28, 28, '#ffb74d', '#000');
-        if (tr >= 1.5) text('クリックで閉じる', 820, 515, 30, '#fff', '#000');
       } catch (error) {
         console.error('演出の描画エラー:', error);
-        finish(false);
+        resolve(false);
+        clear();
         return;
       }
-      frame = requestAnimationFrame(loop);
+      if (t < D + REVEAL_SECONDS) frame = requestAnimationFrame(loop);
     }
-    canvas.addEventListener('click',() => { if (elapsed() >= D + 1.5) finish(true); });
-    // 画面が裏に回って描画が止まっても、時間が来たら必ず終了する
-    timer = setTimeout(() => finish(true), (D + REVEAL_SECONDS) * 1000);
     frame = requestAnimationFrame(loop);
   });
+}
+
+// 表示中の演出を消す
+function clear() {
+  if (stop) stop();
+  stop = null;
 }
 
 window.LotteryEffects = {
   play,
   preload,
+  clear,
   // ブラウザの制限を避けるため、クリック直後に呼んで音を使えるようにする
   unlockAudio(enabled) { soundEnabled = enabled; audio(); }
 };

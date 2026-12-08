@@ -738,12 +738,20 @@ async function startLottery() {
 }
 
 /**
+ * 画面に残っている演出を消す
+ */
+function clearLotteryEffect() {
+    if (window.LotteryEffects) window.LotteryEffects.clear();
+}
+
+/**
  * 抽選中の演出を再生（演出が使えない場合は名前が切り替わるだけの表示にする）
  * @param {Array} pool - 参加者プール
  * @param {Array} winners - 当選者名の配列
  */
 async function playLotteryAnimation(pool, winners) {
-    if (appState.effectId !== 'simple' && window.LotteryEffects && winners.length > 0) {
+    clearLotteryEffect();
+    if(appState.effectId !== 'simple' && window.LotteryEffects && winners.length > 0) {
         try {
             window.LotteryEffects.unlockAudio(appState.effectSound);
             const played = await window.LotteryEffects.play({
@@ -855,9 +863,10 @@ function displayResults(eventName, prizeName, winners) {
     elements.resultsCard.classList.add('show');
     elements.lotteryResults.classList.add('show');
     
-    // 結果カードにスクロール
+    // 結果カードにスクロール（演出が残っている場合は、演出とその下の一覧が見える位置にする）
     setTimeout(() => {
-        elements.resultsCard.scrollIntoView({
+        const effect = elements.lotteryAnimation.querySelector('.effect-canvas');
+        (effect || elements.resultsCard).scrollIntoView({
             behavior: 'smooth',
             block: 'start'
         });
@@ -897,6 +906,7 @@ function createWinnerItem(name, animDelay) {
 async function redrawWinner(winnerItem) {
     const declinedName = winnerItem.dataset.name;
     if (!confirm(`「${declinedName}」を辞退にして再抽選しますか？`)) return;
+    clearLotteryEffect();
 
     // 辞退者を記録（このラウンドで再度選ばれないように）
     currentRound.declinedNames.add(declinedName);
@@ -1011,6 +1021,7 @@ function cancelLastLottery() {
         `この抽選を取り消しますか？\n\n当選者：${names}\n\n※ Discord・Notionへの通知は取り消せません`
     );
     if (!confirmed) return;
+    clearLotteryEffect();
 
     // 当選歴から削除（重複当選OFFのとき次回また対象になる）
     appState.lastResults.forEach(({ name }) => {
@@ -1830,6 +1841,7 @@ function updateUILockState() {
  */
 function resetAllData() {
     if (confirm('すべてのデータを削除しますか？この操作は取り消せません。')) {
+        clearLotteryEffect();
         appState.participants.clear();
         elements.participantName.value = '';
         elements.participantWeight.value = '1';
@@ -2053,6 +2065,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // 当選履歴リセット
     elements.resetWinnersBtn.addEventListener('click', function() {
         if (confirm('当選履歴をリセットしますか？（参加者リストや設定は保持されます）')) {
+            clearLotteryEffect();
             appState.winners.clear();
             appState.winnerHistory = [];
             updateAvailableParticipantsDisplay();
