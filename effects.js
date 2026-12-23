@@ -566,7 +566,7 @@ const HOUSE = (function () {
   function handWorld(M, alpha) {
     return M.translate(PIV.x, PIV.y).rotate(alpha).transformPoint(new DOMPoint(HV.x, HV.y));
   }
-  function drawChar(M, alpha, shoulderCap) {
+  function drawChar(M, alpha, shoulderCap, flipArm) {
     ctx.save();
     ctx.transform(M.a, M.b, M.c, M.d, M.e, M.f);
     ctx.drawImage(IMG.house_body, -210, -880);
@@ -577,6 +577,7 @@ const HOUSE = (function () {
     }
     ctx.translate(PIV.x, PIV.y);
     ctx.rotate(alpha * Math.PI / 180);
+    if (flipArm) ctx.scale(-1, 1);   // 手の指が外向きに開くよう左右反転する
     ctx.drawImage(IMG.house_arm, -ARM_PIV.x, -ARM_PIV.y);
     ctx.restore();
   }
@@ -803,6 +804,7 @@ const HOUSE = (function () {
     const tF = L + (N - 1) * C + 0.78 * C;   // 最後の1枚を飛ばし始める時刻
     const retreat = t >= tF && (phase === 'tail' || (phase === 'dig' && k === N - 1));
     const p = { x: HOME_X, y: FEET, lean: 0, sq: 0 };
+    let flipArm = false;
     let alpha = 3 + Math.sin(t * 3) * 2;                  // 腕の角度（下向きが0）
     let wp = 0, hopY = 0;
     if (t < L) {
@@ -852,8 +854,10 @@ const HOUSE = (function () {
     } else if (phase === 'tail') {
       armBlend = 0; alpha = 4 + Math.sin(t * 4) * 3 + (t > D - 0.9 ? Math.sin(t * 40) * 3 : 0);
     } else {
-      // ガッツポーズ（右手を高く）
-      alpha = -132 + Math.sin(tr * 9) * 12;
+      // 右手を高く上げて喜ぶ（フラッシュの間に腕を反転し、上げる動きはなめらかにつなぐ）
+      const ra = ease(tr / 0.35);
+      alpha = lerp(4, -145, ra) + Math.sin(tr * 9) * 10 * ra;
+      flipArm = tr > 0.08;
       armBlend = 0;
     }
     let handPos;
@@ -884,7 +888,7 @@ const HOUSE = (function () {
     }
   
     // キャラ
-    drawChar(M, alpha, alpha < -20);
+    drawChar(M, alpha, alpha < -20, flipArm);
   
     // 手に持ったカード
     if (cardPulling && fly < 1) {
